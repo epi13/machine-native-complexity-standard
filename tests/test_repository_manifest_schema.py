@@ -238,6 +238,40 @@ def test_command_environment_is_a_bounded_string_map() -> None:
     assert list(Draft202012Validator(SCHEMA).iter_errors(manifest))
 
 
+def test_command_repository_toolchains_are_bounded_and_path_safe() -> None:
+    manifest = _base_manifest()
+    manifest["contracts"]["provides"] = [{
+        "contract": "fixture-contract",
+        "version": "1",
+        "kind": "test-fixture",
+        "stability": "experimental",
+    }]
+    manifest["contracts"]["tests"] = [{
+        "test": "fixture-tests",
+        "covers": ["fixture-contract"],
+        "obligation": "self",
+        "command": {
+            "argv": ["cargo", "test", "--workspace"],
+            "toolchains": {
+                "MNCS_LANGUAGE_ROOT": {"repository": "mncs-language"},
+                "MNCS_LIBRARY_PATH": {
+                    "repository": "mncs-stdlib",
+                    "path": "library",
+                },
+            },
+        },
+    }]
+    assert list(Draft202012Validator(SCHEMA).iter_errors(manifest)) == []
+
+    command = manifest["contracts"]["tests"][0]["command"]
+    command["toolchains"]["MNCS_LIBRARY_PATH"]["path"] = "../outside"
+    assert list(Draft202012Validator(SCHEMA).iter_errors(manifest))
+
+    command["toolchains"]["MNCS_LIBRARY_PATH"]["path"] = "library"
+    command["toolchains"]["LD_PRELOAD"] = {"repository": "mncs-stdlib"}
+    assert list(Draft202012Validator(SCHEMA).iter_errors(manifest))
+
+
 def test_compatibility_envelope_fields_are_version_bounded() -> None:
     manifest = _base_manifest()
     manifest["contracts"]["consumes"] = [{

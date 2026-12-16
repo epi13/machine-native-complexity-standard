@@ -341,6 +341,33 @@
             "toolchain_env": {
               "type": "string"
             },
+            "toolchains": {
+              "type": "object",
+              "maxProperties": 32,
+              "propertyNames": {
+                "type": "string",
+                "maxLength": 128,
+                "pattern": "^[A-Z][A-Z0-9_]*$",
+                "not": {
+                  "enum": [
+                    "PATH",
+                    "HOME",
+                    "LD_PRELOAD",
+                    "LD_LIBRARY_PATH",
+                    "DYLD_INSERT_LIBRARIES",
+                    "PYTHONHOME",
+                    "PYTHONSTARTUP",
+                    "PYTHONINSPECT",
+                    "BASH_ENV",
+                    "ENV"
+                  ]
+                }
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/repositoryToolchain"
+              },
+              "description": "Environment-variable bindings to repository-relative inputs in the selected checkout closure. These bindings do not add write authority."
+            },
             "environment": {
               "type": "object",
               "additionalProperties": {
@@ -350,6 +377,25 @@
             }
           },
           "description": "Bounded executable validation; absent command means the obligation is satisfied by external evidence references."
+        }
+      }
+    },
+    "repositoryToolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))(?!.*\\\\).+$",
+          "default": "."
         }
       }
     },
