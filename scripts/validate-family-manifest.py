@@ -16,8 +16,10 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas/mncs-family-repository-manifest-v0alpha1.schema.json"
+SCHEMA_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "schemas/mncs-family-repository-manifest-v0alpha1.schema.json"
+)
 REPORT_SCHEMA = "mncs.standard.repository-manifest-validation/1"
 
 
@@ -26,7 +28,9 @@ def _identity(value: Any) -> str:
     return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
-def validate(manifest_path: Path, repository_root: Path, expected_repository: str | None) -> dict[str, Any]:
+def validate(
+    manifest_path: Path, repository_root: Path, expected_repository: str | None
+) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -40,13 +44,21 @@ def validate(manifest_path: Path, repository_root: Path, expected_repository: st
         }
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     for error in Draft202012Validator(schema).iter_errors(manifest):
-        errors.append({"code": "schema", "message": error.message, "path": ".".join(map(str, error.path))})
+        errors.append(
+            {"code": "schema", "message": error.message, "path": ".".join(map(str, error.path))}
+        )
     if not isinstance(manifest, dict):
         errors.append({"code": "root", "message": "manifest root must be an object"})
         manifest = {}
     repository = manifest.get("repository")
     if expected_repository and repository != expected_repository:
-        errors.append({"code": "repository-identity", "message": f"manifest repository {repository!r} does not match {expected_repository!r}"})
+        message = f"manifest repository {repository!r} does not match {expected_repository!r}"
+        errors.append(
+            {
+                "code": "repository-identity",
+                "message": message,
+            }
+        )
     fingerprints: list[dict[str, Any]] = []
     contracts = manifest.get("contracts", {})
     provides = contracts.get("provides", []) if isinstance(contracts, dict) else []
@@ -54,27 +66,56 @@ def validate(manifest_path: Path, repository_root: Path, expected_repository: st
         sources = contract.get("fingerprint_sources", []) if isinstance(contract, dict) else []
         for source in sources if isinstance(sources, list) else []:
             if not isinstance(source, str) or not source:
-                errors.append({"code": "fingerprint-path", "message": f"provides[{index}] has a non-string fingerprint source"})
+                errors.append(
+                    {
+                        "code": "fingerprint-path",
+                        "message": f"provides[{index}] has a non-string fingerprint source",
+                    }
+                )
                 continue
             path = repository_root / source.rstrip("/")
             if not path.exists():
-                errors.append({"code": "missing-fingerprint-path", "message": f"fingerprint source does not exist: {source}"})
+                errors.append(
+                    {
+                        "code": "missing-fingerprint-path",
+                        "message": f"fingerprint source does not exist: {source}",
+                    }
+                )
                 continue
-            files = sorted(item for item in path.rglob("*") if item.is_file()) if path.is_dir() else [path]
+            files = (
+                sorted(item for item in path.rglob("*") if item.is_file())
+                if path.is_dir()
+                else [path]
+            )
             digest_entries = []
             for item in files:
-                digest_entries.append((item.relative_to(repository_root).as_posix(), hashlib.sha256(item.read_bytes()).hexdigest()))
+                digest_entries.append(
+                    (
+                        item.relative_to(repository_root).as_posix(),
+                        hashlib.sha256(item.read_bytes()).hexdigest(),
+                    )
+                )
             fingerprints.append({"source": source, "identity": _identity(digest_entries)})
     consumes = contracts.get("consumes", []) if isinstance(contracts, dict) else []
     for index, contract in enumerate(consumes if isinstance(consumes, list) else []):
         evidence = contract.get("evidence_refs", []) if isinstance(contract, dict) else []
         for reference in evidence if isinstance(evidence, list) else []:
             if not isinstance(reference, str) or not reference:
-                errors.append({"code": "evidence-path", "message": f"consumes[{index}] has a non-string evidence reference"})
+                errors.append(
+                    {
+                        "code": "evidence-path",
+                        "message": f"consumes[{index}] has a non-string evidence reference",
+                    }
+                )
                 continue
             path = repository_root / reference.rstrip("/")
             if not path.exists():
-                errors.append({"code": "missing-evidence-path", "message": f"consumed-contract evidence does not exist: {reference}"})
+                errors.append(
+                    {
+                        "code": "missing-evidence-path",
+                        "message": f"consumed-contract evidence does not exist: {reference}",
+                    }
+                )
     report = {
         "schema_version": REPORT_SCHEMA,
         "valid": not errors,

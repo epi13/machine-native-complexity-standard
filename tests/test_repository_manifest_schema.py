@@ -124,12 +124,14 @@ def test_cargo_target_expansion_is_an_explicit_bounded_command_mode() -> None:
         "repository": "fixture-repository",
         "revision": 2,
         "contracts": {
-            "provides": [{
-                "contract": "compiler",
-                "version": "1",
-                "kind": "compiler",
-                "stability": "stable",
-            }],
+            "provides": [
+                {
+                    "contract": "compiler",
+                    "version": "1",
+                    "kind": "compiler",
+                    "stability": "stable",
+                }
+            ],
             "consumes": [],
             "tests": [],
         },
@@ -142,30 +144,34 @@ def test_cargo_target_expansion_is_an_explicit_bounded_command_mode() -> None:
         **base,
         "contracts": {
             **base["contracts"],
-            "tests": [{
-                "test": "bounded-cargo-tests",
-                "covers": ["compiler"],
-                "invalidation_dependencies": ["examples/"],
-                "obligation": "self",
-                "command": {
-                    "argv": ["cargo", "test", "--package", "fixture"],
-                    "timeout_seconds": 600,
-                    "target_mode": "cargo_test_targets",
-                },
-            }],
+            "tests": [
+                {
+                    "test": "bounded-cargo-tests",
+                    "covers": ["compiler"],
+                    "invalidation_dependencies": ["examples/"],
+                    "obligation": "self",
+                    "command": {
+                        "argv": ["cargo", "test", "--package", "fixture"],
+                        "timeout_seconds": 600,
+                        "target_mode": "cargo_test_targets",
+                    },
+                }
+            ],
         },
     }
     invalid = {
         **valid,
         "contracts": {
             **valid["contracts"],
-            "tests": [{
-                **valid["contracts"]["tests"][0],
-                "command": {
-                    **valid["contracts"]["tests"][0]["command"],
-                    "target_mode": "all_tests",
-                },
-            }],
+            "tests": [
+                {
+                    **valid["contracts"]["tests"][0],
+                    "command": {
+                        **valid["contracts"]["tests"][0]["command"],
+                        "target_mode": "all_tests",
+                    },
+                }
+            ],
         },
     }
     assert list(Draft202012Validator(SCHEMA).iter_errors(valid)) == []
@@ -217,21 +223,25 @@ def _base_manifest() -> dict:
 
 def test_command_environment_is_a_bounded_string_map() -> None:
     manifest = _base_manifest()
-    manifest["contracts"]["provides"] = [{
-        "contract": "fixture-contract",
-        "version": "1",
-        "kind": "test-fixture",
-        "stability": "experimental",
-    }]
-    manifest["contracts"]["tests"] = [{
-        "test": "fixture-tests",
-        "covers": ["fixture-contract"],
-        "obligation": "self",
-        "command": {
-            "argv": ["python", "-m", "unittest"],
-            "environment": {"PYTHONPATH": "python", "MNCS_STORE_PYTHON": "python"},
-        },
-    }]
+    manifest["contracts"]["provides"] = [
+        {
+            "contract": "fixture-contract",
+            "version": "1",
+            "kind": "test-fixture",
+            "stability": "experimental",
+        }
+    ]
+    manifest["contracts"]["tests"] = [
+        {
+            "test": "fixture-tests",
+            "covers": ["fixture-contract"],
+            "obligation": "self",
+            "command": {
+                "argv": ["python", "-m", "unittest"],
+                "environment": {"PYTHONPATH": "python", "MNCS_STORE_PYTHON": "python"},
+            },
+        }
+    ]
     assert list(Draft202012Validator(SCHEMA).iter_errors(manifest)) == []
 
     manifest["contracts"]["tests"][0]["command"]["environment"] = {"PORT": 8080}
@@ -240,27 +250,31 @@ def test_command_environment_is_a_bounded_string_map() -> None:
 
 def test_command_repository_toolchains_are_bounded_and_path_safe() -> None:
     manifest = _base_manifest()
-    manifest["contracts"]["provides"] = [{
-        "contract": "fixture-contract",
-        "version": "1",
-        "kind": "test-fixture",
-        "stability": "experimental",
-    }]
-    manifest["contracts"]["tests"] = [{
-        "test": "fixture-tests",
-        "covers": ["fixture-contract"],
-        "obligation": "self",
-        "command": {
-            "argv": ["cargo", "test", "--workspace"],
-            "toolchains": {
-                "MNCS_LANGUAGE_ROOT": {"repository": "mncs-language"},
-                "MNCS_LIBRARY_PATH": {
-                    "repository": "mncs-stdlib",
-                    "path": "library",
+    manifest["contracts"]["provides"] = [
+        {
+            "contract": "fixture-contract",
+            "version": "1",
+            "kind": "test-fixture",
+            "stability": "experimental",
+        }
+    ]
+    manifest["contracts"]["tests"] = [
+        {
+            "test": "fixture-tests",
+            "covers": ["fixture-contract"],
+            "obligation": "self",
+            "command": {
+                "argv": ["cargo", "test", "--workspace"],
+                "toolchains": {
+                    "MNCS_LANGUAGE_ROOT": {"repository": "mncs-language"},
+                    "MNCS_LIBRARY_PATH": {
+                        "repository": "mncs-stdlib",
+                        "path": "library",
+                    },
                 },
             },
-        },
-    }]
+        }
+    ]
     assert list(Draft202012Validator(SCHEMA).iter_errors(manifest)) == []
 
     command = manifest["contracts"]["tests"][0]["command"]
@@ -274,16 +288,18 @@ def test_command_repository_toolchains_are_bounded_and_path_safe() -> None:
 
 def test_compatibility_envelope_fields_are_version_bounded() -> None:
     manifest = _base_manifest()
-    manifest["contracts"]["consumes"] = [{
-        "contract": "mncs-store.native-substrate",
-        "envelope": {
-            "op": "at-least",
-            "version": "1",
-            "minimum_required": "1",
-            "compatibility_ceiling": "2",
-        },
-        "required": True,
-    }]
+    manifest["contracts"]["consumes"] = [
+        {
+            "contract": "mncs-store.native-substrate",
+            "envelope": {
+                "op": "at-least",
+                "version": "1",
+                "minimum_required": "1",
+                "compatibility_ceiling": "2",
+            },
+            "required": True,
+        }
+    ]
     assert list(Draft202012Validator(SCHEMA).iter_errors(manifest)) == []
 
     manifest["contracts"]["consumes"][0]["envelope"]["compatibility_ceiling"] = "!!bad"
