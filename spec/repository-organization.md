@@ -98,3 +98,15 @@ Doctor and Atlas may report a missing or stale manifest. They must not silently
 invent one or treat a central snapshot as fresher than an available local
 `.mncs/project.json`. Central snapshots remain valid as explicit
 reproducibility/bootstrap inputs.
+
+## Repository inputs for test obligations
+
+An executable `contracts.tests[].command` may declare a `toolchains` map from
+safe environment-variable names to `{ "repository", "path" }` selections.
+Each selection names a repository in the already selected checkout closure;
+`path` is relative to that repository and defaults to `.`. Standard rejects
+absolute paths, parent traversal, backslashes, protected process environment
+names, and more than 32 bindings. Environment resolves each selection against
+the active checkout closure and passes the resulting path to the test command.
+The declaration identifies test inputs and never grants write authority to
+the referenced repository.

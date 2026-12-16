@@ -1,7 +1,7 @@
 {
   "schema_version": "mncs-family.verification-obligation-inventory/v1",
   "repository": "mncs",
-  "revision": 1,
+  "revision": 2,
   "obligations": [
     {
       "identity": "mncs.standard.repository-manifest.conformance",
@@ -41,6 +41,29 @@
         "subject_fields": ["inventory_identity"],
         "definition_fields": ["schema_identity"],
         "execution_fields": ["validation_identity"]
+      }
+    },
+    {
+      "identity": "mncs.standard.repository-manifest.test-toolchain-inputs",
+      "title": "Test toolchain inputs remain checkout-bound and path-safe",
+      "guarantee_domain": "family_contract",
+      "evidence_role": "canonical_regression",
+      "lifecycle": "permanent",
+      "scope": "consumer",
+      "subjects": ["contracts.tests.command.toolchains"],
+      "invalidation_dependencies": [
+        "schemas/mncs-family-repository-manifest-v0alpha1.schema.json",
+        "tests/test_repository_manifest_schema.py"
+      ],
+      "executor": {
+        "provider": "mncs",
+        "kind": "native_first_class_test",
+        "entrypoint": "python3 -m pytest -q tests/test_repository_manifest_schema.py -k command_repository_toolchains"
+      },
+      "evidence_identity": {
+        "subject_fields": ["manifest_identity"],
+        "definition_fields": ["schema_identity"],
+        "execution_fields": ["test_result_identity"]
       }
     }
   ]

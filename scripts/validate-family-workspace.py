@@ -37,7 +37,7 @@ def main() -> int:
     resolved: list[dict[str, str]] = []
     external: list[dict[str, str]] = []
     errors: list[str] = []
-    for report, path in zip(reports, manifests):
+    for path in manifests:
         value = json.loads(path.read_text(encoding="utf-8"))
         consumes = value.get("contracts", {}).get("consumes", [])
         for consumed in consumes if isinstance(consumes, list) else []:
@@ -51,7 +51,11 @@ def main() -> int:
                 external.append({"consumer": str(value.get("repository")), "contract": contract})
                 continue
             provides = provider_manifest.get("contracts", {}).get("provides", [])
-            matches = [item for item in provides if isinstance(item, dict) and item.get("contract") == contract_name]
+            matches = [
+                item
+                for item in provides
+                if isinstance(item, dict) and item.get("contract") == contract_name
+            ]
             if not matches:
                 errors.append(f"{path}: local provider {provider} does not provide {contract}")
                 continue
@@ -65,7 +69,9 @@ def main() -> int:
         "contracts": {"resolved": resolved, "external_or_pinned": external, "errors": errors},
         "participation": {
             "local_manifest": len(reports),
-            "central_or_pinned_snapshot": "not represented by a local manifest; consult the Standard family catalog",
+            "central_or_pinned_snapshot": (
+                "not represented by a local manifest; consult the Standard family catalog"
+            ),
         },
     }
     print(json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2))
